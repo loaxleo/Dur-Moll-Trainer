@@ -1,38 +1,41 @@
 # Dur-Moll-Trainer - Installation fuer Windows (ohne Adminrechte)
-# Legt Verknuepfungen an, oeffnet die App und loescht danach ZIP-Datei und entpackten Ordner.
+# Baut das Programm aus App.cs, legt Verknuepfungen an, oeffnet die App und loescht danach ZIP-Datei und entpackten Ordner.
 param([string]$Source = '', [switch]$Uninstall)
 
 $ErrorActionPreference = 'Stop'
 $Name  = 'Dur-Moll-Trainer'
-$Url   = 'https://loaxleo.github.io/Dur-Moll-Trainer/'
 $Dir   = Join-Path $env:LOCALAPPDATA "Programs\$Name"
+$Exe   = Join-Path $Dir "$Name.exe"
+$Temp  = Join-Path $env:TEMP 'dmt-setup'
 $Key   = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$Name"
 $Links = @((Join-Path ([Environment]::GetFolderPath('Programs')) "$Name.lnk"),
            (Join-Path ([Environment]::GetFolderPath('Desktop'))  "$Name.lnk"))
-$Files = 'Install.cmd', 'Setup.ps1', 'trainer.ico'   # genau diese Dateien liegen im Download
+$Parts = 'Setup.ps1', 'App.cs', 'trainer.ico', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll', 'WebView2-LICENSE.txt'
+$Files = @('Install.cmd') + $Parts   # genau diese Dateien liegen im Download
 $PsExe = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
 
-function Get-AppBrowser {
-    # Standardbrowser, wenn er ein App-Fenster kann (Brave, Chrome, Edge, Vivaldi), sonst Edge
-    try {
-        $id  = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice').ProgId
-        $cmd = (Get-Item -LiteralPath "Registry::HKEY_CLASSES_ROOT\$id\shell\open\command").GetValue('')
-        if ($cmd -match '^"?([^"]+?\\(brave|chrome|msedge|vivaldi)\.exe)' -and (Test-Path -LiteralPath $Matches[1])) { return $Matches[1] }
-    } catch { }
-    foreach ($p in ${env:ProgramFiles(x86)}, $env:ProgramFiles) {
-        $e = "$p\Microsoft\Edge\Application\msedge.exe"
-        if (Test-Path -LiteralPath $e) { return $e }
-    }
-    return ''
+function Stop-App {
+    $run = @(Get-Process -Name $Name -ErrorAction SilentlyContinue)
+    foreach ($p in $run) { [void]$p.CloseMainWindow() }
+    foreach ($p in $run) { if (-not $p.WaitForExit(5000)) { $p.Kill(); [void]$p.WaitForExit(5000) } }
+}
+
+function Build-App {
+    # mit dem C#-Compiler, der in Windows enthalten ist (.NET Framework 4)
+    $fx  = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+    $out = & "$fx\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/out:$Exe" "/win32icon:$Dir\trainer.ico" `
+        "/r:$Dir\Microsoft.Web.WebView2.Core.dll" "/r:$Dir\Microsoft.Web.WebView2.WinForms.dll" `
+        /r:System.Windows.Forms.dll /r:System.Drawing.dll "$Dir\App.cs"
+    if ($LASTEXITCODE -ne 0) { throw ($out | Select-Object -First 3 | Out-String) }
 }
 
 function Test-OwnZip([string]$Path) {
-    # Nur eine ZIP-Datei, die genau unsere Dateien und sonst nichts enthaelt
+    # Nur eine ZIP-Datei mit unserem Setup, die sonst nichts Fremdes enthaelt (auch die von 1.1)
     try {
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $z = [IO.Compression.ZipFile]::OpenRead($Path)
         try { $n = @($z.Entries | ForEach-Object { $_.FullName }) } finally { $z.Dispose() }
-        return ($n.Count -eq $Files.Count) -and -not (Compare-Object $n $Files)
+        return ($n -contains 'Setup.ps1') -and ($n -contains 'trainer.ico') -and -not ($n | Where-Object { $Files -notcontains $_ })
     } catch { return $false }
 }
 
@@ -57,38 +60,38 @@ function Remove-Download([string]$Folder) {
 
 try {
     Set-Location $env:TEMP
+    Stop-App
     if ($Uninstall) {
         $Links | ForEach-Object { Remove-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue }
         Remove-Item -LiteralPath $Key -Recurse -Force -ErrorAction SilentlyContinue
-        Remove-Item -LiteralPath $Dir -Recurse -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Seconds 2   # WebView2 braucht kurz zum Beenden
+        Remove-Item -LiteralPath $Dir, (Join-Path $env:LOCALAPPDATA $Name) -Recurse -Force -ErrorAction SilentlyContinue
         exit
     }
 
     New-Item -ItemType Directory -Path $Dir -Force | Out-Null
-    Copy-Item -LiteralPath "$env:TEMP\dmt-Setup.ps1"   -Destination "$Dir\Setup.ps1"   -Force
-    Copy-Item -LiteralPath "$env:TEMP\dmt-trainer.ico" -Destination "$Dir\trainer.ico" -Force
+    foreach ($f in $Parts) { Copy-Item -LiteralPath "$Temp\$f" -Destination "$Dir\$f" -Force; Unblock-File -LiteralPath "$Dir\$f" }
+    Build-App
 
-    $browser = Get-AppBrowser
     $shell = New-Object -ComObject WScript.Shell
     foreach ($l in $Links) {
         $s = $shell.CreateShortcut($l)
-        if ($browser) { $s.TargetPath = $browser; $s.Arguments = "--app=$Url" }
-        else { $s.TargetPath = "$env:WINDIR\explorer.exe"; $s.Arguments = "`"$Url`"" }
-        $s.IconLocation = "$Dir\trainer.ico,0"
+        $s.TargetPath = $Exe; $s.Arguments = ''; $s.WorkingDirectory = $Dir
+        $s.IconLocation = "$Exe,0"
         $s.Save()
     }
 
     # Eintrag unter Windows-Einstellungen > Apps
     New-Item -Path $Key -Force | Out-Null
-    $props = @{ DisplayName = $Name; Publisher = 'loaleo'; DisplayIcon = "$Dir\trainer.ico"; InstallLocation = $Dir
+    $props = @{ DisplayName = $Name; Publisher = 'loaleo'; DisplayIcon = "$Exe,0"; InstallLocation = $Dir
                 UninstallString = "`"$PsExe`" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Dir\Setup.ps1`" -Uninstall" }
     foreach ($p in $props.GetEnumerator()) { Set-ItemProperty -Path $Key -Name $p.Key -Value $p.Value }
     Set-ItemProperty -Path $Key -Name NoModify -Value 1 -Type DWord
     Set-ItemProperty -Path $Key -Name NoRepair -Value 1 -Type DWord
 
-    Start-Process -FilePath $Links[0]
+    Start-Process -FilePath $Exe -WorkingDirectory $Dir
     if ($Source) { Remove-Download ([IO.Path]::GetFullPath($Source).TrimEnd('\')) }
-    Remove-Item -LiteralPath "$env:TEMP\dmt-Setup.ps1", "$env:TEMP\dmt-trainer.ico" -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $Temp -Recurse -Force -ErrorAction SilentlyContinue
 } catch {
     Add-Type -AssemblyName System.Windows.Forms
     [void][Windows.Forms.MessageBox]::Show("Die Installation hat nicht geklappt:`n$($_.Exception.Message)", $Name)

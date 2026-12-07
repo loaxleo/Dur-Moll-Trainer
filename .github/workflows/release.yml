@@ -3,7 +3,7 @@
 name: Release
 on:
   push:
-    branches: [main]
+    branches: [main, test]
     paths: ['index.html', 'windows/**', '.github/workflows/release.yml']
   workflow_dispatch:
 permissions:
@@ -16,11 +16,22 @@ jobs:
       - uses: actions/checkout@v4
       - name: ZIP bauen
         shell: pwsh
-        run: Compress-Archive windows/Install.cmd, windows/Setup.ps1, windows/trainer.ico Dur-Moll-Trainer.zip
+        run: |
+          # WebView2 von Microsoft (zeigt die App im eigenen Fenster)
+          Invoke-WebRequest https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2792.45 -OutFile wv.zip
+          Expand-Archive wv.zip wv
+          New-Item -ItemType Directory zip | Out-Null
+          $net = Get-ChildItem wv/lib -Directory | Where-Object Name -in 'net45', 'net462' | Select-Object -First 1
+          Copy-Item "$net/Microsoft.Web.WebView2.Core.dll", "$net/Microsoft.Web.WebView2.WinForms.dll", wv/runtimes/win-x64/native/WebView2Loader.dll zip
+          Copy-Item wv/LICENSE.txt zip/WebView2-LICENSE.txt
+          Get-ChildItem zip/*.dll | ForEach-Object { if ((Get-AuthenticodeSignature $_).Status -ne 'Valid') { throw "Signatur ungueltig: $_" } }
+          Copy-Item windows/Install.cmd, windows/Setup.ps1, windows/App.cs, windows/trainer.ico zip
+          Compress-Archive zip/* Dur-Moll-Trainer.zip
       - name: Setup testen
         shell: powershell
         run: ./windows/test.ps1
       - name: Tag und Release erstellen
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
