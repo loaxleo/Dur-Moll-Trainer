@@ -18,10 +18,19 @@ Check (-not (Test-Path "$dl\Dur-Moll-Trainer (1).zip")) 'ZIP geloescht'
 Check (Test-Path "$dl\fremd.zip") 'fremde ZIP noch da'
 Check (Test-Path $lnk) 'Verknuepfung auf dem Desktop'
 $s = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
-Write-Host "    $($s.TargetPath) $($s.Arguments)"
-Check ($s.Arguments -like '*loaxleo.github.io/Dur-Moll-Trainer/*') 'Verknuepfung oeffnet die App'
+Check ($s.TargetPath -like '*\Dur-Moll-Trainer.exe' -and (Test-Path $s.TargetPath)) 'Verknuepfung zeigt auf das eigene Programm'
+Start-Sleep 15
+$app = Get-Process Dur-Moll-Trainer
+Check ($app.MainWindowTitle -eq 'Dur-Moll-Trainer') 'Programm laeuft mit eigenem Fenster'
+Check (@(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*Dur-Moll-Trainer*' }).Count -gt 0) 'App-Inhalt laeuft im Fenster'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+$bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+[Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size); $bmp.Save("$PWD\fenster.png")
+[Drawing.Icon]::ExtractAssociatedIcon($s.TargetPath).ToBitmap().Save("$PWD\icon.png")
 
-Install $dl   # direkt in den Download-Ordner entpackt
+# zweite Installation ueber die laufende App, direkt in den Download-Ordner entpackt
+Install $dl
 Check (Test-Path "$dl\fremd.txt") 'fremde Dateien im Ordner noch da'
 Check (-not (Test-Path "$dl\Install.cmd")) 'eigene Dateien geloescht'
 
