@@ -9,6 +9,20 @@
 - **Noten:** Dreiklänge im Violinschlüssel benennen und notieren
 - **Prüfung:** Gehörprüfung mit 10 Dreiklängen oder gemischte Aufgabe mit 4 Punkten
 
-Alles steckt in `index.html`. Statistik und Ergebnisse bleiben im eigenen Browser gespeichert.
+## Installieren
+
+**Windows:** [Dur-Moll-Trainer.zip herunterladen](https://github.com/loaxleo/Dur-Moll-Trainer/releases/latest/download/Dur-Moll-Trainer.zip), entpacken, `Install.cmd` doppelklicken. Das Setup legt Verknüpfungen auf dem Desktop und im Startmenü an, öffnet die App und löscht danach die ZIP-Datei und den entpackten Ordner. Andere Dateien bleiben unberührt. Zeigt Windows «Der Computer wurde durch Windows geschützt»: *Weitere Informationen → Trotzdem ausführen*.
+
+**Handy:** App-Seite öffnen, im Browsermenü *Zum Startbildschirm hinzufügen*.
+
+**Updates** kommen beim Öffnen automatisch. Nach dem ersten Start läuft die App auch offline.
+
+**Deinstallieren:** Windows-Einstellungen → Apps → Dur-Moll-Trainer.
+
+## Technisch
+
+Neue Version veröffentlichen: in `index.html` die Nummer bei `<meta name="version">` erhöhen und pushen. Tag und Release entstehen automatisch.
+
+Die App steckt in `index.html`. Statistik und Ergebnisse bleiben im eigenen Browser gespeichert.
 
 Die Notensymbole stammen aus der Schrift Bravura (SIL Open Font License, siehe `Bravura-LICENSE.txt`).

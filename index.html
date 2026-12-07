@@ -3,6 +3,11 @@
 <title>Dur-Moll-Trainer</title>
 <meta name="claude:search" content="Übungsapp für Dur- und Moll-Dreiklänge. Man hört jeden Dreiklang zweimal (nacheinander, dann zusammen), entscheidet Dur oder Moll, liest und schreibt Dreiklänge im Violinschlüssel und macht Probeprüfungen mit Punkten. Klaviatur, rotes Filzband, Notenlinien. Gehörbildung, Ear training, Musiktheorie, Quiz.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="version" content="1.1.0">
+<meta name="theme-color" content="#9c1430">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/192.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@600;700&family=Figtree:wght@400;600;700&display=swap">
 <style>
 /* VOICE everyday study tool, calm
@@ -260,6 +265,7 @@ const tabs=[...document.querySelectorAll('nav button')];
 tabs.forEach((b,i)=>{b.onclick=()=>{stop();tabs.forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.t).hidden=x!==b})};b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=tabs[(i+d+4)%4];n.focus();n.click()}}});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toUpperCase();if(k!=='D'&&k!=='M')return;const s=document.querySelector('section:not([hidden])');const b=s.querySelector(k==='D'?'.sw .d':'.sw .m');if(b&&!b.disabled)b.click()});
 drawS();newG();newN();startP();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body></html>

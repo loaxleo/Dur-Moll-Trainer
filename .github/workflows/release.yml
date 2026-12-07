@@ -1,0 +1,32 @@
+# Testet das Windows-Setup und erstellt automatisch Tag und Release,
+# sobald in index.html eine neue Version steht (<meta name="version">).
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'windows/**', '.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: ZIP bauen
+        shell: pwsh
+        run: Compress-Archive windows/Install.cmd, windows/Setup.ps1, windows/trainer.ico Dur-Moll-Trainer.zip
+      - name: Setup testen
+        shell: powershell
+        run: ./windows/test.ps1
+      - name: Tag und Release erstellen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(sed -n 's/.*<meta name="version" content="\([0-9.]*\)">.*/\1/p' index.html)
+          test -n "$v"
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v gibt es schon."; exit 0; fi
+          git log -1 --format=%B | grep -v -e '^Co-Authored-By:' -e '^Claude-Session:' > notes.txt
+          gh release create "v$v" Dur-Moll-Trainer.zip --title "v$v" --notes-file notes.txt --target "$GITHUB_SHA"
