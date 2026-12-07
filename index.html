@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Dur-Moll-Trainer</title>
+<meta name="claude:search" content="Übungsapp für Dur- und Moll-Dreiklänge. Man hört jeden Dreiklang zweimal (nacheinander, dann zusammen), entscheidet Dur oder Moll, liest und schreibt Dreiklänge im Violinschlüssel und macht Probeprüfungen mit Punkten. Klaviatur, rotes Filzband, Notenlinien. Gehörbildung, Ear training, Musiktheorie, Quiz.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@600;700&family=Figtree:wght@400;600;700&display=swap">
+<style>
+/* VOICE everyday study tool, calm
+   IDEA an upright piano: red felt strip, keys, a sheet of music
+   PICTURE the keyboard / the staff, live
+   COLOUR white paper, felt red; yellow is Dur, sky blue is Moll
+   TYPE Besley + Figtree
+   LAYOUT felt band with title and tabs, working area below; one column on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191313);--ink:light-dark(#1c1214,#f7eeee);--soft:light-dark(#65565a,#c3b1b3);--line:light-dark(#d9cccd,#4b3b3d);--pane:light-dark(#faf3f2,#251b1c);--felt:#9c1430;--dur:#ffc933;--moll:#8fc4ff;--out:#f3b3b0;--ok:light-dark(#17683a,#7fdca3);--no:light-dark(#b01030,#ff9aa6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Besley,Georgia,serif;line-height:1.1;margin:0;text-wrap:balance}h2{font-size:26px}p{margin:0}
+button{font:600 16px/1.2 Figtree,system-ui,sans-serif;color:inherit;background:var(--bg);border:1.5px solid var(--line);border-radius:8px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:default;border-color:var(--line)}
+:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.main{background:var(--felt);border-color:var(--felt);color:#fff}.main:hover{background:#7f0e25;border-color:#7f0e25}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.soft{color:var(--soft)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--felt);color:#fff;padding:20px max(5vw,16px) 0}
+.in{max-width:900px;margin:auto}
+h1{font-size:32px;margin-bottom:14px}
+nav{display:flex;gap:4px}
+nav button{flex:1;max-width:170px;background:#7f0e25;border:0;border-radius:8px 8px 0 0;color:#fff;padding:8px 4px;min-height:48px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{padding:24px max(5vw,16px) 48px}
+section{display:grid;gap:18px}
+</style>
+<header><div class="in"><h1>Dur-Moll-Trainer</h1>
+<nav role="tablist" aria-label="Bereich"><button role="tab" id="t-klavier" data-t="klavier" aria-selected="true">Klavier</button><button role="tab" id="t-gehoer" data-t="gehoer" aria-selected="false">Gehör</button><button role="tab" id="t-noten" data-t="noten" aria-selected="false">Noten</button><button role="tab" id="t-pruefung" data-t="pruefung" aria-selected="false">Prüfung</button></nav></div></header>
+<main><div class="in">
+<style>
+#kb{position:relative;display:flex;height:clamp(170px,30vw,250px);background:#1c1214;padding:6px 4px 4px;border-top:8px solid var(--felt);border-radius:0 0 8px 8px}
+#kb button{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;padding:0 0 10px;min-height:0;font-size:14px;border:1px solid #8a7c7d;border-radius:0 0 5px 5px;color:#1c1214;white-space:nowrap;overflow:visible}
+#kb .w{flex:1;background:#fffdfa;margin:0 1px}
+#kb .b{position:absolute;top:6px;height:58%;background:#241a1b;color:#fff;z-index:1}
+#kb .out{background:var(--out);color:#1c1214}#kb .dur{background:var(--dur);color:#1c1214}#kb .moll{background:var(--moll);color:#1c1214}
+#kb .hit{font-weight:700}#kb i{font:700 18px/1 Figtree,system-ui,sans-serif}
+#kb .now{box-shadow:inset 0 0 0 4px #1c1214}#kb .b.now{box-shadow:inset 0 0 0 3px #fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,260px);gap:20px;align-items:center}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sw button{min-height:56px;font-size:19px}
+.sw .d[aria-pressed=true]{background:var(--dur);border-color:var(--dur);color:#1c1214}.sw .m[aria-pressed=true]{background:var(--moll);border-color:var(--moll);color:#1c1214}
+#roots button{min-width:44px;padding:8px}
+.staff{display:block;width:100%;max-width:340px;height:auto;margin:auto;color:var(--ink)}
+.ph{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:13px;text-align:center;color:var(--soft)}
+.ph span{border-top:5px solid var(--line);padding-top:4px}.ph .on{border-color:var(--felt);color:var(--ink);font-weight:700}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.staff{max-width:270px}}
+</style>
+<section id="klavier">
+<div class="row" style="justify-content:space-between"><h2 id="kname" aria-live="polite">F-Dur</h2><p class="soft" id="kcount"></p></div>
+<div id="kb"></div>
+<div class="two"><div style="display:grid;gap:12px">
+<div class="sw"><button class="d" id="kd">Dur</button><button class="m" id="km">Moll</button></div>
+<div class="row" id="roots" aria-label="Grundton"></div>
+<button class="main" id="kplay">Anhören (2×)</button><div class="ph" id="kph"></div></div>
+<div id="kstaff"></div></div>
+</section>
+<style>
+.q{background:var(--pane);border-radius:10px;padding:20px clamp(14px,4vw,28px);display:grid;gap:16px}
+.q h2{font-size:24px}
+.q .sw button{min-height:68px;font-size:21px}
+.acc{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,52px);gap:6px;align-items:center}
+.acc button{padding:4px}.tips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fb{font-weight:600}.ok{color:var(--ok)}.no{color:var(--no)}
+.lt button{min-width:44px;padding:8px}
+.st{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar b{display:block;height:100%}
+</style>
+<section id="gehoer" hidden>
+<div class="row"><button id="g-dm" data-g="hear">Dur oder Moll</button><button id="g-n" data-g="hw">Mit Noten ergänzen</button></div>
+<div class="row"><span class="soft">Grundtöne</span><button id="g-ex" data-p="ex">E F G A</button><button id="g-all" data-p="all">Alle</button></div>
+<div class="q" id="gq"></div>
+<div><div class="st" id="stats"></div><button id="reset" style="margin-top:12px">Statistik zurücksetzen</button></div>
+</section>
+<section id="noten" hidden>
+<div class="row"><button id="n-mix" data-n="mix">Gemischt</button><button id="n-name" data-n="name">Benennen</button><button id="n-write" data-n="write">Notieren</button></div>
+<div class="q" id="nq"></div>
+</section>
+<style>
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pick>div{background:var(--pane);border-radius:10px;padding:20px;display:grid;gap:12px;align-content:space-between}
+.res{display:grid;gap:0}.res>div{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.big{font:700 52px/1 Besley,Georgia,serif}
+@media(max-width:600px){.pick{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="pruefung" hidden></section>
+</div></main>
+<script>
+{
+const G={"clef": "M30.1 -33.2C29.9 -34.2 30.1 -34.2 30.6 -34.7C39.2 -42.8 45.8 -53 45.8 -65.2C45.8 -72.2 43.8 -79 40.6 -83.8C39.4 -85.6 37.3 -87.8 36.4 -87.8C35.3 -87.8 32.8 -85.8 31.2 -84C25.3 -77.4 23.4 -67.4 23.4 -59.1C23.4 -54.5 23.9 -49.3 24.5 -46C24.6 -45 24.7 -44.9 23.8 -44.1C12.2 -34.6 0 -23.1 0 -7C0 7 9.5 20.2 29.1 20.2C31 20.2 33 20 34.6 19.7C35.5 19.5 35.7 19.4 35.8 20.4C36.8 25.8 38 32.7 38 36.5C38 48.3 30 49.8 25.3 49.8C21 49.8 18.9 48.5 18.9 47.4C18.9 46.9 19.6 46.6 21.4 46.1C23.9 45.4 26.8 43.2 26.8 38.6C26.8 34.2 24 30.4 19.1 30.4C13.8 30.4 10.6 34.6 10.6 39.6C10.6 44.8 13.7 52.6 25.8 52.6C31.1 52.6 41.5 50.2 41.5 36.6C41.5 32.1 40.1 24.5 39.2 19.5C39 18.6 39.1 18.6 40.2 18.2C48.3 15 53.7 8.2 53.7 -0.9C53.7 -11.1 46.2 -20.2 34.4 -20.2C32.3 -20.2 32.3 -20.2 32.1 -21.6ZM37.6 -75.4C40.2 -75.4 42.4 -73.3 42.4 -68.9C42.4 -60 34.8 -52.8 28.5 -47.3C27.9 -46.8 27.6 -46.9 27.4 -47.9C27.1 -50 27 -52.7 27 -55.3C27 -67.8 32.7 -75.4 37.6 -75.4ZM28.9 -21C29.1 -19.4 29.1 -19.5 27.7 -19C20.6 -16.6 16.1 -10.3 16.1 -3.5C16.1 3.7 19.8 8.8 25.3 10.6C25.9 10.9 26.9 11.1 27.4 11.1C28.1 11.1 28.4 10.7 28.4 10.2C28.4 9.7 27.8 9.4 27.2 9.2C23.8 7.8 21.4 4.3 21.4 0.6C21.4 -3.9 24.6 -7.4 29.4 -8.7C30.7 -9 30.9 -9 31 -8.1L35 15.8C35.2 16.6 35.1 16.6 33.9 16.9C32.6 17.1 31 17.3 29.4 17.3C15.4 17.3 6.4 9.5 6.4 -1.6C6.4 -6.3 7.2 -12.6 13.8 -20.2C18.6 -25.5 22.3 -28.5 26.1 -31.5C26.9 -32.2 27 -32.1 27.2 -31.2ZM34.4 -8.2C34.2 -9.2 34.3 -9.4 35.3 -9.4C41.8 -8.8 47.1 -3.4 47.1 3.7C47.1 8.7 44.1 12.8 39.6 15C38.6 15.5 38.5 15.5 38.3 14.6Z", "whole": "M17.3 -10C6.6 -10 0 -5.6 0 -0.2C0 5.2 4.6 10 16.5 10C29.6 10 33.8 5.4 33.8 -0.2C33.8 -5.8 24.7 -10 17.3 -10ZM8.9 -5C9.8 -7.8 12.7 -8.2 15.2 -8.2C20.7 -8.2 25.1 -2.3 25.1 2.5C25.1 5 24.1 7.2 21.4 7.8C20.6 8.1 19.8 8.2 19 8.2C16.1 8.2 13.1 6.2 11.4 4C9.8 2.2 8.6 -0.6 8.6 -3.1C8.6 -3.8 8.7 -4.4 8.9 -5Z", "flat": "M1 13.6C1.2 13.9 1.4 14 1.7 14C1.9 14 2.2 13.8 2.2 13.8C4.6 12.5 6.5 10.3 8.5 9C15.6 4 18.1 -0.9 18.1 -4.6C18.1 -9.1 14.6 -12 10.9 -12.2C9.5 -12.2 7.6 -11.6 6.5 -10.9C6 -10.5 5.1 -9.8 4.7 -9.8C4.6 -9.8 4.5 -9.8 4.3 -9.8C3.8 -10.1 3.4 -10.6 3.4 -11.2C3.5 -13 4 -32.2 4 -33.8C4 -34.6 3.3 -35.1 2.5 -35.1C1.4 -35.1 0.1 -34.3 0 -32.9C0 -32.9 0.3 12.8 1 13.6ZM3.8 6.5C3.8 6.5 3.5 1.7 3.5 -1.5C3.5 -2.8 3.6 -3.8 3.7 -4.1C4.2 -5.7 7.4 -8 9.3 -8C11.6 -8 12.6 -5.4 12.6 -3.4C12.6 1 8.9 5.3 5.4 7.4C5.1 7.6 4.9 7.7 4.6 7.7C3.9 7.7 3.8 6.9 3.8 6.5Z", "sharp": "M19 -9.4C19.5 -9.7 19.9 -10.3 19.9 -10.8V-16.5C19.9 -16.9 19.7 -17.1 19.4 -17.1C19.2 -17.1 19.1 -17.1 19 -17C19 -17 17.4 -16.4 17 -16.3C16.4 -16.3 15.8 -16.7 15.8 -17.4V-27.1C15.8 -27.6 15.4 -28 14.7 -28C13.9 -28 13.4 -27.6 13.4 -27.1V-16.7C13.4 -15.9 13.1 -14.9 12.4 -14.4C11.4 -13.8 8.7 -12.7 7.4 -12.4C6.6 -12.4 6.4 -13.4 6.4 -14V-23.6C6.4 -24.1 5.8 -24.5 5.3 -24.5C4.5 -24.5 4 -24.1 4 -23.6V-12.8C4 -11.7 3.5 -10.9 3 -10.6C2.6 -10.4 1 -9.8 1 -9.8C0.4 -9.6 0 -9 0 -8.5V-2.8C0 -2.3 0.2 -2.1 0.7 -2.1L0.9 -2.2C1 -2.2 2.2 -2.6 2.8 -3L2.9 -3C3.5 -3 4 -2.2 4 -1.6V6.3C4 7.2 3.6 7.9 3.1 8.2C2.6 8.3 1 9 1 9C0.4 9.2 0 9.8 0 10.3V16C0 16.5 0.2 16.7 0.7 16.7L0.9 16.6C1 16.6 2.1 16.2 2.8 15.9C2.9 15.8 3 15.8 3 15.8C3.6 15.8 4 16.7 4 17.1V27C4 27.4 4.5 27.8 5 27.8C5.8 27.8 6.4 27.4 6.4 27V15.8C6.4 14.8 6.8 14.2 7.2 14.1L12.1 12.1C12.1 12.1 12.2 12.1 12.2 12.1L12.3 12C13 12 13.4 13 13.4 13.4V23.4C13.4 23.9 13.9 24.3 14.5 24.3C15.4 24.3 15.8 23.9 15.8 23.4V12.1C15.8 11.4 16.2 10.5 16.7 10.2C17.3 10 19 9.4 19 9.4C19.5 9.1 19.9 8.5 19.9 8V2.3C19.9 1.9 19.7 1.7 19.4 1.7C19.2 1.7 19.1 1.7 19 1.8L16.9 2.6C16.4 2.6 15.8 2.1 15.8 1.1V-6.3C15.8 -6.9 16.2 -8.4 16.9 -8.6ZM13.4 3.6C13 5.2 9.2 6.8 7.4 6.8C6.9 6.8 6.5 6.6 6.4 6.4C6.2 6.1 6.2 4.3 6.2 2.4C6.2 -0.1 6.2 -2.9 6.4 -3.5C6.6 -4.9 10.2 -6.6 12.2 -6.6C12.8 -6.6 13.3 -6.4 13.4 -6.1C13.6 -5.7 13.8 -3.7 13.8 -1.5C13.8 0.6 13.6 2.9 13.4 3.6Z"};
+const $=i=>document.getElementById(i),L='CDEFGAH',NAT=[0,2,4,5,7,9,11];
+const nat=s=>NAT[s%7]+12*Math.floor(s/7);
+const nm=(s,a)=>{const l=L[s%7];return a===0?l:a>0?l+'is':({A:'As',E:'Es',H:'B'}[l]||l+'es')};
+const chord=(s,a,dur)=>{const r=nat(s)+a;return{s,a,dur,notes:[[s,a],[s+2,r+(dur?4:3)-nat(s+2)],[s+4,r+7-nat(s+4)]],semi:[r,r+(dur?4:3),r+7]}};
+const cname=c=>nm(c.s,c.a)+(c.dur?'-Dur':'-Moll');
+const tones=c=>c.notes.map(n=>nm(...n)).join(' – ');
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+let ctx,bus,timers=[],after=null;
+const stop=()=>{timers.forEach(clearTimeout);timers=[];if(bus){const b=bus;bus=null;b.gain.setTargetAtTime(0,ctx.currentTime,.03);setTimeout(()=>b.disconnect(),300)}const f=after;after=null;if(f)f()};
+const tone=(n,at,len,v)=>{const f=261.63*2**(n/12);[1,.5,.28,.16,.08,.04].forEach((p,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f*(i+1)*(1+.0004*i*i);g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v*p,at+.006);g.gain.setTargetAtTime(0,at+.006,(1.1/(1+i*.6)));g.gain.setTargetAtTime(0,at+len,.06);o.connect(g);g.connect(bus);o.start(at);o.stop(at+len+.4)})};
+// play(Halbtöne, {reps, only}, Phase-Callback, Ende-Callback)
+const play=(semi,o,step,end)=>{
+  stop();ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();ctx.resume();
+  bus=ctx.createGain();bus.gain.value=.5;bus.connect(ctx.destination);
+  const t0=ctx.currentTime+.12,at=(s,f)=>timers.push(setTimeout(f,(s+.12)*1000));let t=0;
+  for(let r=0;r<(o.reps||1);r++){
+    (o.only||semi).forEach((n,i)=>{tone(n,t0+t,.72,.34);at(t,()=>step&&step(r*2,[n]));t+=.75});
+    if(!o.only){t+=.15;semi.forEach(n=>tone(n,t0+t,2,.24));at(t,()=>step&&step(r*2+1,semi));t+=2.6}
+  }
+  after=end||null;at(t,()=>{const f=after;after=null;if(f)f()});
+};
+const phases=el=>{el.innerHTML=['einzeln','zusammen','einzeln','zusammen'].map(x=>`<span>${x}</span>`).join('')};
+const mark=(el,i)=>[...el.children].forEach((c,j)=>c.classList.toggle('on',j===i));
+
+const staff=(notes,col,label)=>{
+  const y=s=>148-s*10,X=205;let h='';
+  for(let s=2;s<=10;s+=2)h+=`<path d="M4 ${y(s)}H296" stroke="currentColor" stroke-width="2"/>`;
+  h+=`<path transform="translate(14 ${y(4)})" d="${G.clef}"/>`;
+  const led=new Set();notes.forEach(([s])=>{for(let k=0;k>=s;k-=2)led.add(k);for(let k=12;k<=s;k+=2)led.add(k)});
+  led.forEach(k=>h+=`<path d="M${X-9} ${y(k)}h52" stroke="currentColor" stroke-width="2.5"/>`);
+  let c=0;[2,0,1].forEach(i=>{const n=notes[i];if(n&&n[1]){c++;h+=`<path transform="translate(${X-6-c*24} ${y(n[0])})" d="${n[1]>0?G.sharp:G.flat}"/>`}});
+  notes.forEach(([s],i)=>{if(i===1&&col)h+=`<ellipse cx="${X+17}" cy="${y(s)}" rx="20" ry="11" fill="${col}"/>`;h+=`<path transform="translate(${X} ${y(s)})" d="${G.whole}"/>`});
+  return `<svg class="staff" viewBox="0 0 300 172" fill="currentColor" role="img" aria-label="${label||'Notenlinien mit Dreiklang'}">${h}</svg>`;
+};
+
+/* Klavier */
+let K=chord(3,0,true);
+const ROOTS=[[0,0],[1,0],[2,-1],[2,0],[3,0],[4,0],[5,-1],[5,0],[6,-1],[6,0]],BL=[1,3,6,8,10];
+const WK=[...Array(20).keys()].filter(n=>!BL.includes(n%12));
+$('kb').innerHTML=[...Array(20).keys()].map(n=>{const b=BL.includes(n%12);return `<button data-n="${n}" class="${b?'b':'w'}" ${b?`style="left:calc(4px + (100% - 8px)*${(WK.indexOf(n-1)+1)/WK.length} - ${3.1}%);width:6.2%"`:''}></button>`}).join('');
+$('roots').innerHTML=ROOTS.map(([s,a],i)=>`<button id="r${i}" data-i="${i}">${nm(s,a)}</button>`).join('');
+phases($('kph'));
+const keys=[...$('kb').children];
+const lit=a=>keys.forEach((k,n)=>k.classList.toggle('now',a.includes(n)));
+const drawK=()=>{
+  const[r,t,f]=K.semi,m=K.dur?'dur':'moll';
+  keys.forEach((k,n)=>{const i=K.semi.indexOf(n),b=BL.includes(n%12),c=n>r&&n<=t?n-r:n>t&&n<=f?n-t:'';
+    k.className=(b?'b':'w')+(i<0?'':' hit '+(i===1?m:'out'));
+    const name=i>=0?nm(...K.notes[i]):b?'':L[NAT.indexOf(n%12)];
+    k.setAttribute('aria-label','Taste '+(name||nm(NAT.indexOf(n%12-1),1)));
+    k.innerHTML=(c?`<i>${c}</i>`:'')+`<span>${name}</span>`});
+  $('kname').textContent=cname(K)+': '+tones(K);$('kcount').textContent=K.dur?'zuerst 4, dann 3 Tasten':'zuerst 3, dann 4 Tasten';
+  $('kd').setAttribute('aria-pressed',K.dur);$('km').setAttribute('aria-pressed',!K.dur);
+  ROOTS.forEach(([s,a],i)=>$('r'+i).setAttribute('aria-pressed',s===K.s&&a===K.a));
+  $('kstaff').innerHTML=staff(K.notes,K.dur?'var(--dur)':'var(--moll)',cname(K)+' in Noten');
+};
+const setK=c=>{stop();K=c;drawK()};
+$('kd').onclick=()=>setK(chord(K.s,K.a,true));$('km').onclick=()=>setK(chord(K.s,K.a,false));
+$('roots').onclick=e=>{const b=e.target.closest('button');if(b)setK(chord(...ROOTS[b.dataset.i],K.dur))};
+$('kb').onclick=e=>{const b=e.target.closest('button');if(b)play([],{only:[+b.dataset.n]},(i,a)=>lit(a),()=>lit([]))};
+$('kplay').onclick=()=>play(K.semi,{reps:2},(i,a)=>{mark($('kph'),i);lit(a)},()=>{mark($('kph'),-1);lit([])});
+drawK();
+
+/* Aufgaben */
+const POOL={ex:[[2,0],[3,0],[4,0],[5,0]],all:[[0,0],[1,0],...[[2,0],[3,0],[4,0],[5,0]],[6,0],[6,-1],[2,-1]]};
+const DUR=[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,-1],[2,-1],[5,-1]],MOLL=[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[6,-1],[3,1],[0,1]];
+let last='';
+const make=(type,pool='all')=>{
+  let c,n=0;do{const dur=Math.random()<.5;c=chord(...pick(type==='hear'||type==='hw'?POOL[pool]:dur?DUR:MOLL),dur)}while(cname(c)===last&&type!=='hear'&&n++<9);
+  last=cname(c);const q={type,c,heard:false,done:false};
+  if(type==='write'){let s;do s=Math.floor(Math.random()*8);while(s%7===c.s);q.v={s,a:[0,0,0]}}
+  else if(type==='hw')q.v={s:c.s,a:[c.a,0,0]};
+  else q.v={};
+  return q;
+};
+const good=q=>{const{v,c}=q;if(q.type==='hear')return v.dur===c.dur;if(q.type==='name')return v.l===c.s&&(v.x||0)===c.a&&v.dur===c.dur;return v.s%7===c.s&&c.notes.every((n,i)=>n[1]===v.a[i])};
+const ready=q=>q.type==='hear'?q.heard&&v0(q.v.dur):q.type==='name'?v0(q.v.l)&&v0(q.v.dur):q.type==='hw'?q.heard:true;
+const v0=x=>x!==undefined;
+const given=q=>{const v=q.v;if(q.type==='hear')return v.dur?'Dur':'Moll';if(q.type==='name')return nm(v.l,v.x||0)+(v.dur?'-Dur':'-Moll');return[0,2,4].map((d,i)=>nm(v.s+d,v.a[i])).join(' – ')};
+const why=q=>{
+  if(good(q))return'';const{c,v}=q;
+  if(q.type==='hear')return'';
+  if(q.type==='hw'){const o=chord(c.s,c.a,!c.dur);return o.notes.every((n,i)=>n[1]===v.a[i])?'Du hast '+(c.dur?'Moll':'Dur')+' notiert. Es klang aber '+(c.dur?'Dur':'Moll')+'.':v.a[2]!==c.notes[2][1]?'Prüf die Quinte: vom Grundton sind es immer 7 Tasten.':'Das Vorzeichen vor der mittleren Note stimmt nicht.'}
+  if(q.type==='name')return v.l!==c.s||(v.x||0)!==c.a?'Der Grundton ist die unterste Note samt Vorzeichen: '+nm(c.s,c.a)+'.':'Vom Grundton zur mittleren Note sind es '+(c.dur?'4 Tasten, also Dur.':'3 Tasten, also Moll.');
+  return v.s%7!==c.s?'Die unterste Note muss ein '+L[c.s]+' sein.':(c.dur?'Dur: 4, dann 3 Tasten.':'Moll: 3, dann 4 Tasten.')+' Zähl vom '+nm(c.s,c.a)+' aus nach.';
+};
+const TITLE={hear:()=>'Dur oder Moll?',hw:()=>'Ergänze den Dreiklang',name:()=>'Wie heisst dieser Dreiklang?',write:c=>'Notiere '+cname(c)};
+// box zeigt q. o: {exam, id, onDone, onNext, nextLabel}
+const show=(box,q,o)=>{
+  const{c,v}=q,hear=q.type==='hear'||q.type==='hw',p=o.id,dis=q.done?'disabled':'';let h=`<h2>${TITLE[q.type](c)}</h2>`;
+  if(hear)h+=`<div class="row"><button class="main" id="${p}play" style="flex:1" ${o.exam&&q.heard?'disabled':''}>${o.exam&&q.heard?'Abgespielt':q.heard?'Nochmals anhören (2×)':'Anhören (2×)'}</button></div>${o.exam||q.done?'':`<div class="tips"><button id="${p}tip2">Nur 1. und 2. Ton</button><button id="${p}tip3">1. bis 3. Ton</button></div>`}<div class="ph" id="${p}ph"></div>`;
+  if(q.type==='name')h+=staff(c.notes);
+  if(q.type==='hw'||q.type==='write')h+=`<div>${staff([0,2,4].map((d,i)=>[v.s+d,v.a[i]]))}</div>`;
+  if(q.type==='write')h+=`<div class="row"><span style="flex:1">Grundton verschieben</span><button id="${p}up" ${dis} aria-label="Höher">▲ höher</button><button id="${p}dn" ${dis} aria-label="Tiefer">▼ tiefer</button></div>`;
+  if(q.type==='hw'||q.type==='write')h+=['Obere Note','Mittlere Note','Untere Note'].slice(0,q.type==='hw'?2:3).map((t,j)=>{const i=2-j;return `<div class="acc"><span>${t}</span>${[[-1,'♭'],[0,'ohne'],[1,'♯']].map(([x,l])=>`<button id="${p}a${i}${x}" data-a="${i}" data-x="${x}" aria-pressed="${v.a[i]===x}" aria-label="${t} ${x<0?'b':x?'Kreuz':'ohne Vorzeichen'}" ${dis}>${l}</button>`).join('')}</div>`}).join('');
+  if(q.type==='name')h+=`<div class="row lt">${[...L].map((l,i)=>`<button id="${p}l${i}" data-l="${i}" aria-pressed="${v.l===i}" ${dis}>${l}</button>`).join('')}</div><div class="row lt">${[[-1,'♭'],[0,'ohne'],[1,'♯']].map(([x,l])=>`<button id="${p}x${x}" data-v="${x}" aria-label="${x<0?'b':x?'Kreuz':'ohne Vorzeichen'}" aria-pressed="${(v.x||0)===x}" ${dis}>${l}</button>`).join('')}<span class="soft">${v0(v.l)?'Grundton: '+nm(v.l,v.x||0):'Grundton wählen'}</span></div>`;
+  if(q.type==='name'||q.type==='hear')h+=`<div class="sw"><button class="d" id="${p}D" data-d="1" aria-pressed="${v.dur===true}" ${dis}>Dur</button><button class="m" id="${p}M" data-d="0" aria-pressed="${v.dur===false}" ${dis}>Moll</button></div>`;
+  if(q.done){const g=good(q);h+=`<p class="fb ${g?'ok':'no'}" role="status">${g?'Richtig':'Leider falsch'}. Es ist ${cname(c)}: ${tones(c)}. ${why(q)}</p><div class="row"><button id="${p}cd">${nm(c.s,c.a)}-Dur hören</button><button id="${p}cm">${nm(c.s,c.a)}-Moll hören</button><button class="main" id="${p}next">Nächste Aufgabe</button></div>`}
+  else if(o.exam)h+=`<button class="main" id="${p}next" ${ready(q)?'':'disabled'}>${o.nextLabel}</button>`;
+  else if(q.type!=='hear')h+=`<button class="main" id="${p}chk" ${ready(q)?'':'disabled'}>Prüfen</button>`;
+  const f=document.activeElement&&box.contains(document.activeElement)&&document.activeElement.id,pi=hear&&$(p+'ph')?[...$(p+'ph').children].findIndex(x=>x.className==='on'):-1;
+  box.innerHTML=h;const re=()=>show(box,q,o),on=(i,fn)=>{const e=$(p+i);if(e)e.onclick=fn};
+  if(hear){phases($(p+'ph'));mark($(p+'ph'),pi)}
+  if(f&&$(f))$(f).focus({preventScroll:true});
+  const done=()=>{q.done=true;o.onDone&&o.onDone(q);re()};
+  const ph=i=>{const e=$(p+'ph');if(e)mark(e,i)};
+  q.play=()=>{q.heard=true;re();play(c.semi,{reps:2},ph,()=>ph(-1))};
+  on('play',q.play);[2,3].forEach(n=>on('tip'+n,()=>play([],{only:c.semi.slice(0,n)},ph,()=>ph(-1))));
+  on('cd',()=>play(chord(c.s,c.a,true).semi,{}));on('cm',()=>play(chord(c.s,c.a,false).semi,{}));
+  on('up',()=>{v.s=Math.min(8,v.s+1);re()});on('dn',()=>{v.s=Math.max(0,v.s-1);re()});
+  on('chk',done);on('next',()=>{stop();o.onNext()});
+  box.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{v.a[+b.dataset.a]=+b.dataset.x;re()});
+  box.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{v.l=+b.dataset.l;re()});
+  box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{v.x=+b.dataset.v;re()});
+  box.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(q.type==='hear'&&!q.heard)return q.play();v.dur=b.dataset.d==='1';q.type==='hear'&&!o.exam?done():re()});
+};
+
+/* Gehör */
+let gt='hear',gp='ex',S=load('dm-stats',{d:[0,0],m:[0,0]}),gq;
+const drawS=()=>{$('stats').innerHTML=[['Dur','d','--dur'],['Moll','m','--moll']].map(([n,k,c])=>`<b>${n}</b><div class="bar"><b style="width:${S[k][1]?S[k][0]/S[k][1]*100:0}%;background:var(${c})"></b></div><span>${S[k][0]} von ${S[k][1]} richtig</span>`).join('');$('reset').hidden=!(S.d[1]+S.m[1])};
+const newG=auto=>{
+  gq=make(gt,gp);['hear','hw'].forEach((t,i)=>$(i?'g-n':'g-dm').setAttribute('aria-pressed',gt===t));$('g-ex').setAttribute('aria-pressed',gp==='ex');$('g-all').setAttribute('aria-pressed',gp==='all');
+  show($('gq'),gq,{id:'g_',onDone:q=>{const k=S[q.c.dur?'d':'m'];k[1]++;if(good(q))k[0]++;save('dm-stats',S);drawS()},onNext:()=>newG(true)});if(auto)gq.play();
+};
+$('gehoer').addEventListener('click',e=>{const b=e.target.closest('[data-g],[data-p]');if(!b)return;stop();gt=b.dataset.g||gt;gp=b.dataset.p||gp;newG()});
+$('reset').onclick=()=>{S={d:[0,0],m:[0,0]};save('dm-stats',S);drawS()};
+
+/* Noten */
+let nt='mix';
+const newN=()=>{['mix','name','write'].forEach(t=>$('n-'+t).setAttribute('aria-pressed',nt===t));show($('nq'),make(nt==='mix'?pick(['name','write']):nt),{id:'n_',onNext:newN})};
+$('noten').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b){stop();nt=b.dataset.n;newN()}});
+
+/* Prüfung */
+const P=$('pruefung');let eq=null,H=load('dm-exams',[]);
+const startP=()=>{
+  eq=null;
+  P.innerHTML=`<div class="pick"><div><h2>Gehörprüfung</h2><p>10 Dreiklänge, je einmal abgespielt (2×). Du entscheidest Dur oder Moll.</p><button class="main" id="p-h">Gehörprüfung starten</button></div><div><h2>Ganze Aufgabe 3</h2><p>2 benennen, 2 notieren, 4 hörend ergänzen. 4 Punkte wie in der Prüfung, hier ½ Punkt pro Dreiklang.</p><button class="main" id="p-a">Aufgabe 3 starten</button></div></div><p class="soft">Die Auflösung kommt erst am Schluss.</p>${H.length?`<div><h2>Letzte Ergebnisse</h2><div class="res" style="margin-top:12px">${H.map((r,i)=>`<div><span class="soft">${i+1}</span><span>${r.t==='h'?'Gehörprüfung':'Aufgabe 3'}</span><b>${r.t==='h'?Number(r.n)+' von 10':String(Number(r.n)/2).replace('.',',')+' von 4 Pkt.'}</b></div>`).join('')}</div></div>`:''}`;
+  $('p-h').onclick=()=>run('h',Array.from({length:10},()=>make('hear','all')));
+  $('p-a').onclick=()=>run('a',['name','name','write','write','hw','hw','hw','hw'].map(t=>make(t,'all')));
+};
+const run=(t,qs)=>{
+  eq=qs;let i=0;
+  const step=()=>{
+    if(i===qs.length)return end();
+    P.innerHTML=`<div class="row" style="justify-content:space-between"><b>Dreiklang ${i+1} von ${qs.length}</b><button id="p-x">Abbrechen</button></div><div class="q" id="pq"></div>`;
+    $('p-x').onclick=()=>{stop();startP()};
+    show($('pq'),qs[i],{exam:true,id:'p_',nextLabel:i===qs.length-1?'Abgeben':'Weiter',onNext:()=>{i++;step()}});
+  };
+  const end=()=>{
+    eq=null;const n=qs.filter(good).length;H=[{t,n},...H].slice(0,6);save('dm-exams',H);
+    P.innerHTML=`<div><p class="big">${t==='h'?n+' von 10':String(n/2).replace('.',',')+' von 4'}</p><p class="soft">${t==='h'?'richtig erkannt':'Punkten'}</p></div><div class="res">${qs.map((q,j)=>{const g=good(q);return `<div><b>${j+1}</b><span><b class="${g?'ok':'no'}">${g?'Richtig':'Falsch'}:</b> ${cname(q.c)} (${tones(q.c)})${g?'':`<br><span class="soft">Deine Antwort: ${given(q)}. ${why(q)}</span>`}</span><button data-j="${j}" aria-label="Dreiklang ${j+1} anhören">Hören</button></div>`}).join('')}</div><button class="main" id="p-b">Zurück zur Auswahl</button>`;
+    P.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>play(qs[b.dataset.j].c.semi,{}));
+    $('p-b').onclick=()=>{stop();startP()};scrollTo(0,0);
+  };
+  step();
+};
+
+const tabs=[...document.querySelectorAll('nav button')];
+tabs.forEach((b,i)=>{b.onclick=()=>{stop();tabs.forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.t).hidden=x!==b})};b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=tabs[(i+d+4)%4];n.focus();n.click()}}});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toUpperCase();if(k!=='D'&&k!=='M')return;const s=document.querySelector('section:not([hidden])');const b=s.querySelector(k==='D'?'.sw .d':'.sw .m');if(b&&!b.disabled)b.click()});
+drawS();newG();newN();startP();
+}
+</script>
+</body></html>
