@@ -30,11 +30,6 @@ jobs:
       - name: Setup testen
         shell: powershell
         run: ./windows/test.ps1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: bilder
-          path: '*.png'
       - name: Tag und Release erstellen
         if: github.ref == 'refs/heads/main'
         shell: bash

@@ -24,10 +24,23 @@ $app = Get-Process Dur-Moll-Trainer
 Check ($app.MainWindowTitle -eq 'Dur-Moll-Trainer') 'Programm laeuft mit eigenem Fenster'
 Check (@(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -like '*Dur-Moll-Trainer*' }).Count -gt 0) 'App-Inhalt laeuft im Fenster'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+function HasColor($img, $hex, $min) {
+    # zaehlt Bildpunkte, die der Farbe sehr nahe kommen
+    $c = [Drawing.ColorTranslator]::FromHtml($hex); $n = 0
+    for ($x = 0; $x -lt $img.Width; $x += $step) { for ($y = 0; $y -lt $img.Height; $y += $step) {
+        $q = $img.GetPixel($x, $y)
+        if ([Math]::Abs($q.R - $c.R) + [Math]::Abs($q.G - $c.G) + [Math]::Abs($q.B - $c.B) -lt 24) { $n++ }
+    } }
+    Write-Host "    $hex $n"; return $n -ge $min
+}
+$step = 1
+$icon = [Drawing.Icon]::ExtractAssociatedIcon($s.TargetPath).ToBitmap()
+Check ((HasColor $icon '#9c1430' 200) -and (HasColor $icon '#ffc933' 20)) 'Programm traegt das Klavier-Logo'
 $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
 $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
-[Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size); $bmp.Save("$PWD\fenster.png")
-[Drawing.Icon]::ExtractAssociatedIcon($s.TargetPath).ToBitmap().Save("$PWD\icon.png")
+[Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+$step = 4
+Check (HasColor $bmp '#ffc933' 100) 'App ist im Fenster sichtbar'
 
 # zweite Installation ueber die laufende App, direkt in den Download-Ordner entpackt
 Install $dl
