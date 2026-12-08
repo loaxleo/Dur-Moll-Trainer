@@ -3,7 +3,8 @@
 <title>Dur-Moll-Trainer</title>
 <meta name="claude:search" content="Übungsapp für Dur- und Moll-Dreiklänge. Man hört jeden Dreiklang zweimal, entscheidet Dur oder Moll, vergleicht beide nebeneinander, liest und schreibt sie im Violinschlüssel und macht Probeprüfungen. Minimalistisch in Weiss oder Graphit mit orangem Akzent. Gehörbildung, Ear training, Musiktheorie, Quiz.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="version" content="1.3.1">
+<meta name="version" content="1.4.0">
+<meta name="shell" content="2">
 <meta name="theme-color" content="#f1f1ee">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/192.png">
@@ -34,10 +35,11 @@ header{padding-top:8px}
 .top{display:flex;align-items:center}.top b{font:600 15px/1 "Segoe UI Semibold","Segoe UI",system-ui,sans-serif}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #mode{width:44px;padding:0;display:grid;place-items:center}
+#ver{margin-left:auto;padding:0;font-size:13px;font-weight:400}#ver.go{font-weight:600}
 nav{display:flex;justify-content:space-between;margin:0 -4px}nav button{position:relative;padding:0 4px}
 main{padding:18px 0 32px}section{display:grid;gap:14px}
 </style>
-<header class="in"><div class="top"><b>loaleo</b><button id="mode" aria-label="Hell oder dunkel"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 1.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button><h1>Dur-Moll-Trainer</h1></div>
+<header class="in"><div class="top"><b>loaleo</b><button id="mode" aria-label="Hell oder dunkel"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 1.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button><h1>Dur-Moll-Trainer</h1><button id="ver" aria-live="polite" hidden></button></div>
 <nav role="tablist" aria-label="Bereich"><button role="tab" id="t-klavier" data-t="klavier" aria-selected="true">Klavier</button><button role="tab" id="t-vergleich" data-t="vergleich" aria-selected="false">Vergleich</button><button role="tab" id="t-gehoer" data-t="gehoer" aria-selected="false">Gehör</button><button role="tab" id="t-noten" data-t="noten" aria-selected="false">Noten</button><button role="tab" id="t-pruefung" data-t="pruefung" aria-selected="false">Prüfung</button></nav></header>
 <main><div class="in">
 <style>
@@ -291,6 +293,22 @@ const exam=(t,qs)=>{
   };
   step();
 };
+
+/* Updates: Klick auf die Versionsnummer fragt nach. "shell" = Stand des Windows-Programms (App.cs) */
+const meta=(d,n)=>{const m=d.querySelector(`meta[name=${n}]`);return m?m.content:''},VER=meta(document,'version'),ver=$('ver'),old=()=>window.loaleoShell&&window.loaleoShell<+meta(document,'shell');
+const say=(t,back)=>{ver.textContent=t;if(back)setTimeout(idle,3000)},idle=()=>{ver.classList.toggle('go',!!old());say(old()?'Neue Version installieren':'v'+VER);ver.setAttribute('aria-label',old()?'Neue Version installieren':`Version ${VER}, nach Updates suchen`);ver.disabled=false};
+ver.hidden=!/(\.github\.io|^localhost)$/.test(location.hostname);
+ver.onclick=async()=>{
+  ver.disabled=true;ver.removeAttribute('aria-label');
+  if(old()){say('Wird installiert …');window.chrome.webview.postMessage('install');return}
+  say('Suche nach Updates …');
+  try{const r=await fetch('index.html?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+    const v=meta(new DOMParser().parseFromString(await r.text(),'text/html'),'version');
+    if(v&&v!==VER){say('Wird geladen …');location.reload()}else say('Neueste Version',true)}
+  catch(e){say('Keine Verbindung',true)}
+};
+if(window.chrome&&window.chrome.webview)window.chrome.webview.addEventListener('message',e=>{if(e.data==='failed')say('Keine Verbindung',true)});
+idle();
 
 /* Hell / dunkel, Reiter, Tasten D und M */
 const root=document.documentElement,mq=matchMedia('(prefers-color-scheme:dark)');

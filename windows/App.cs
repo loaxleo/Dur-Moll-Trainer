@@ -4,6 +4,8 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.IO.Compression;
+using System.Net;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
@@ -16,6 +18,8 @@ using Microsoft.Web.WebView2.WinForms;
 class App : Form
 {
     const string Title = "Dur-Moll-Trainer";
+    const int Shell = 2;   // bei jeder Aenderung am Windows-Programm erhoehen, gleich wie <meta name="shell"> in index.html
+    const string Zip = "https://github.com/loaxleo/Dur-Moll-Trainer/releases/latest/download/Dur-Moll-Trainer.zip";
     const string Url = "https://loaxleo.github.io/Dur-Moll-Trainer/";
     static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Title);
     static readonly string State = Path.Combine(Data, "fenster.txt");
@@ -31,8 +35,9 @@ class App : Form
     bool dark;
 
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
+        if (args.Length == 1 && args[0] == "--update") { Install(); return; }
         bool first;
         using (new Mutex(true, "loaleo-dur-moll-trainer", out first))
         {
@@ -43,6 +48,36 @@ class App : Form
             Directory.CreateDirectory(Data);
             Application.Run(new App());
         }
+    }
+
+    // Laedt die neueste Version und startet ihr Setup. Das schliesst diese App und oeffnet die neue.
+    static void Install()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "dmt-setup"), zip = dir + ".zip";
+        if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;   // TLS 1.2
+        using (WebClient wc = new WebClient()) wc.DownloadFile(Zip, zip);
+        ZipFile.ExtractToDirectory(zip, dir);
+        File.Delete(zip);
+        ProcessStartInfo psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
+            "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + Path.Combine(dir, "Setup.ps1") + "\"");
+        psi.UseShellExecute = false;
+        psi.CreateNoWindow = true;
+        psi.WorkingDirectory = Path.GetTempPath();
+        Process.Start(psi);
+    }
+
+    void InstallInBackground()
+    {
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            try { Install(); }
+            catch (Exception)
+            {
+                try { BeginInvoke((MethodInvoker)delegate { web.CoreWebView2.PostWebMessageAsString("failed"); }); }
+                catch (InvalidOperationException) { }
+            }
+        });
     }
 
     static void ShowRunning()
@@ -94,6 +129,7 @@ class App : Form
         {
             CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Data, "WebView2"));
             await web.EnsureCoreWebView2Async(env);
+            await web.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync("window.loaleoShell=" + Shell);
         }
         catch (Exception)
         {
@@ -107,6 +143,7 @@ class App : Form
         web.CoreWebView2.WebMessageReceived += delegate(object s, CoreWebView2WebMessageReceivedEventArgs e)
         {
             if (!e.Source.StartsWith(Url, StringComparison.OrdinalIgnoreCase)) return;
+            if (e.WebMessageAsJson == "\"install\"") { InstallInBackground(); return; }
             dark = e.WebMessageAsJson == "\"dark\"";
             TitleBar();
         };

@@ -47,7 +47,17 @@ $step = 4
 # Das Fenster zeigt die veroeffentlichte Seite, beim Testen also noch die vorherige Version (bis 1.2 gelb)
 Check ((HasColor $bmp '#ff5a1f' 60) -or (HasColor $bmp '#ffc933' 60)) 'App ist im Fenster sichtbar'
 
-# zweite Installation ueber die laufende App, direkt in den Download-Ordner entpackt
+Check ((Select-String index.html -Pattern 'name="shell" content="(\d+)"').Matches[0].Groups[1].Value -eq (Select-String windows/App.cs -Pattern 'const int Shell = (\d+)').Matches[0].Groups[1].Value) 'Programmstand in index.html und App.cs gleich'
+
+# Selbst-Update: laedt das veroeffentlichte Release und installiert es ueber die laufende App
+$before = (Get-Item $s.TargetPath).LastWriteTime
+Start-Process $s.TargetPath '--update'
+for ($i = 0; $i -lt 40 -and ((Get-Item $s.TargetPath -ErrorAction SilentlyContinue).LastWriteTime -eq $before); $i++) { Start-Sleep 1 }
+Start-Sleep 8
+Check ((Get-Item $s.TargetPath).LastWriteTime -gt $before) 'Selbst-Update installiert'
+Check ([bool](Get-Process Dur-Moll-Trainer -ErrorAction SilentlyContinue)) 'App laeuft nach dem Update wieder'
+
+# dritte Installation ueber die laufende App, direkt in den Download-Ordner entpackt
 Install $dl
 Check (Test-Path "$dl\fremd.txt") 'fremde Dateien im Ordner noch da'
 Check (-not (Test-Path "$dl\Install.cmd")) 'eigene Dateien geloescht'
