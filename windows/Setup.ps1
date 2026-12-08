@@ -81,6 +81,8 @@ try {
         $s.Save()
     }
 
+    Start-Process "$env:WINDIR\System32\ie4uinit.exe" '-show' -WindowStyle Hidden -ErrorAction SilentlyContinue   # Symbole neu laden
+
     # Eintrag unter Windows-Einstellungen > Apps
     New-Item -Path $Key -Force | Out-Null
     $props = @{ DisplayName = $Name; Publisher = 'loaleo'; DisplayIcon = "$Exe,0"; InstallLocation = $Dir

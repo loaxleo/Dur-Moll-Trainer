@@ -35,7 +35,11 @@ function HasColor($img, $hex, $min) {
 }
 $step = 1
 $icon = [Drawing.Icon]::ExtractAssociatedIcon($s.TargetPath).ToBitmap()
-Check ((HasColor $icon '#1b232a' 100) -and (HasColor $icon '#ff5a1f' 5)) 'Programm traegt das Klavier-Logo'
+Check ((HasColor $icon '#161616' 100) -and (HasColor $icon '#ffd400' 200)) 'Programm traegt das Klavier-Logo'
+Add-Type 'using System;using System.Runtime.InteropServices;public class U{[DllImport("user32.dll")]public static extern IntPtr SendMessage(IntPtr h,int m,IntPtr w,IntPtr l);}'
+$h = [U]::SendMessage($app.MainWindowHandle, 0x7F, [IntPtr]1, [IntPtr]0)
+$size = [Drawing.Icon]::FromHandle($h).Width
+Check ($size -eq 24) "Symbol in Taskleisten-Groesse ($size px)"
 $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
 $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
 [Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)

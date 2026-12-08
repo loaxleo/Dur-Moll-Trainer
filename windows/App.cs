@@ -23,6 +23,7 @@ class App : Form
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int value, int size);
 
@@ -57,9 +58,9 @@ class App : Form
     App()
     {
         Text = Title;
-        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         float scale;
         using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
+        SharpIcon(scale);
         Rectangle area = Screen.PrimaryScreen.WorkingArea;
         Size = new Size(Math.Min((int)(460 * scale), area.Width), Math.Min((int)(760 * scale), area.Height));
         MinimumSize = new Size((int)(380 * scale), (int)(480 * scale));
@@ -71,6 +72,20 @@ class App : Form
         Controls.Add(web);
         Load += delegate { TitleBar(); Start(); };
         FormClosing += delegate { SaveState(); };
+    }
+
+    // Symbol genau in der Groesse der Taskleiste (24 x Skalierung), sonst rechnet Windows es um und es wird unscharf
+    void SharpIcon(float scale)
+    {
+        int n = (int)Math.Round(24 * scale);
+        try { Icon = new Icon(Path.Combine(Application.StartupPath, "trainer.ico"), n, n); }
+        catch (Exception) { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        base.WndProc(ref m);
+        if (m.Msg == 0x02E0) SharpIcon(GetDpiForWindow(Handle) / 96f);   // WM_DPICHANGED
     }
 
     async void Start()
