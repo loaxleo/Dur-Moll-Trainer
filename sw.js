@@ -6,13 +6,12 @@ self.addEventListener('install', e => e.waitUntil(
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
-  const own = u.href.startsWith(self.registration.scope), font = /^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
-  if (r.method !== 'GET' || !(own || font)) return;
+  const own = u.href.startsWith(self.registration.scope);
+  if (r.method !== 'GET' || !own) return;
   e.respondWith((async () => {
-    const c = await caches.open(CACHE), old = await c.match(r, { ignoreSearch: own });
-    if (font && old) return old;
-    const net = fetch(own ? new Request(r.url, { cache: 'no-cache' }) : r).then(async a => {
-      if (a.ok || a.type === 'opaque') await c.put(r, a.clone());
+    const c = await caches.open(CACHE), old = await c.match(r, { ignoreSearch: true });
+    const net = fetch(new Request(r.url, { cache: 'no-cache' })).then(async a => {
+      if (a.ok) await c.put(r, a.clone());
       return a.ok || !old ? a : old;
     });
     if (!old) return net;

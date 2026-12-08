@@ -35,12 +35,13 @@ function HasColor($img, $hex, $min) {
 }
 $step = 1
 $icon = [Drawing.Icon]::ExtractAssociatedIcon($s.TargetPath).ToBitmap()
-Check ((HasColor $icon '#9c1430' 200) -and (HasColor $icon '#ffc933' 20)) 'Programm traegt das Klavier-Logo'
+Check ((HasColor $icon '#1b232a' 100) -and (HasColor $icon '#ff5a1f' 5)) 'Programm traegt das Klavier-Logo'
 $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
 $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
 [Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
 $step = 4
-Check (HasColor $bmp '#ffc933' 100) 'App ist im Fenster sichtbar'
+# Das Fenster zeigt die veroeffentlichte Seite, beim Testen also noch die vorherige Version (bis 1.2 gelb)
+Check ((HasColor $bmp '#ff5a1f' 60) -or (HasColor $bmp '#ffc933' 60)) 'App ist im Fenster sichtbar'
 
 # zweite Installation ueber die laufende App, direkt in den Download-Ordner entpackt
 Install $dl

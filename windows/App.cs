@@ -18,7 +18,7 @@ class App : Form
     const string Title = "Dur-Moll-Trainer";
     const string Url = "https://loaxleo.github.io/Dur-Moll-Trainer/";
     static readonly string Data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Title);
-    static readonly string State = Path.Combine(Data, "window.txt");
+    static readonly string State = Path.Combine(Data, "fenster.txt");
 
     [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
@@ -61,7 +61,7 @@ class App : Form
         float scale;
         using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) scale = g.DpiX / 96f;
         Rectangle area = Screen.PrimaryScreen.WorkingArea;
-        Size = new Size(Math.Min((int)(900 * scale), area.Width), Math.Min((int)(920 * scale), area.Height));
+        Size = new Size(Math.Min((int)(460 * scale), area.Width), Math.Min((int)(760 * scale), area.Height));
         MinimumSize = new Size((int)(380 * scale), (int)(480 * scale));
         StartPosition = FormStartPosition.CenterScreen;
         LoadState();
