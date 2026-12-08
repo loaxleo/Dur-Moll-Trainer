@@ -16,13 +16,13 @@
 
 **Handy:** App-Seite öffnen, im Browsermenü *Zum Startbildschirm hinzufügen*.
 
-**Updates** kommen beim Öffnen automatisch. Nach dem ersten Start läuft die App auch offline.
+**Updates** kommen beim Öffnen automatisch. Ein Klick auf die Versionsnummer oben rechts sucht sofort danach. Nach dem ersten Start läuft die App auch offline.
 
 **Deinstallieren:** Windows-Einstellungen → Apps → Dur-Moll-Trainer.
 
 ## Technisch
 
-Neue Version veröffentlichen: in `index.html` die Nummer bei `<meta name="version">` erhöhen und pushen. Tag und Release entstehen automatisch.
+Neue Version veröffentlichen: in `index.html` die Nummer bei `<meta name="version">` erhöhen und pushen. Ändert sich etwas unter `windows/`, zusätzlich `<meta name="shell">` und `Shell` in `windows/App.cs` erhöhen: Die App bietet dann die Installation an. Tag und Release entstehen automatisch.
 
 Die App steckt in `index.html`. Statistik und Ergebnisse bleiben im eigenen Browser gespeichert.
 

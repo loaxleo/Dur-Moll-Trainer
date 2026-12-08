@@ -25,7 +25,7 @@ function Build-App {
     $fx  = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
     $out = & "$fx\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ "/out:$Exe" "/win32icon:$Dir\trainer.ico" `
         "/r:$Dir\Microsoft.Web.WebView2.Core.dll" "/r:$Dir\Microsoft.Web.WebView2.WinForms.dll" `
-        /r:System.Windows.Forms.dll /r:System.Drawing.dll "$Dir\App.cs"
+        /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll "$Dir\App.cs"
     if ($LASTEXITCODE -ne 0) { throw ($out | Select-Object -First 3 | Out-String) }
 }
 
@@ -80,6 +80,8 @@ try {
         $s.IconLocation = "$Exe,0"
         $s.Save()
     }
+
+    Start-Process "$env:WINDIR\System32\ie4uinit.exe" '-show' -WindowStyle Hidden -ErrorAction SilentlyContinue   # Symbole neu laden
 
     # Eintrag unter Windows-Einstellungen > Apps
     New-Item -Path $Key -Force | Out-Null

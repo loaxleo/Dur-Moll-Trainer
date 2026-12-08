@@ -7,7 +7,7 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   const own = u.href.startsWith(self.registration.scope);
-  if (r.method !== 'GET' || !own) return;
+  if (r.method !== 'GET' || !own || u.searchParams.has('t')) return;
   e.respondWith((async () => {
     const c = await caches.open(CACHE), old = await c.match(r, { ignoreSearch: true });
     const net = fetch(new Request(r.url, { cache: 'no-cache' })).then(async a => {
